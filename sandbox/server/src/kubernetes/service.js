@@ -21,6 +21,12 @@ export async function createService(sandboxId) {
           targetPort: 5173,
           name: "http",
         },
+        {
+          protocol: "TCP",
+          port: 3000,
+          targetPort: 3000,
+          name: "agent-http",
+        },
       ],
       type: "ClusterIP",
     },

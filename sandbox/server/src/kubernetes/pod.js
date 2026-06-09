@@ -1,7 +1,6 @@
 import { k8sCoreV1Api } from "./config.js";
 
 export async function createPod(sandboxId) {
-
   const podManifest = {
     metadata: {
       name: `sandbox-pod-${sandboxId}`,
@@ -11,6 +10,26 @@ export async function createPod(sandboxId) {
       },
     },
     spec: {
+      volumes: [
+        {
+          name: "workspace-volume",
+          emptyDir: {},
+        },
+      ],
+      initContainers: [
+        {
+          image: "template:latest",
+          name: "init-container",
+          imagePullPolicy: "IfNotPresent",
+          command: ["sh", "-c", "cp -r /workspace/. /seed/"],
+          volumeMounts: [
+            {
+              name: "workspace-volume",
+              mountPath: "/seed",
+            },
+          ],
+        },
+      ],
       containers: [
         {
           image: "template:latest",
@@ -32,6 +51,39 @@ export async function createPod(sandboxId) {
               memory: "512Mi",
             },
           },
+          volumeMounts: [
+            {
+              name: "workspace-volume",
+              mountPath: "/workspace",
+            },
+          ],
+        },
+        {
+          image: "agent:latest",
+          name: "agent-container",
+          imagePullPolicy: "IfNotPresent",
+          ports: [
+            {
+              containerPort: 3000,
+              name: "agent-http",
+            },
+          ],
+          resources: {
+            limits: {
+              cpu: "500m",
+              memory: "1Gi",
+            },
+            requests: {
+              cpu: "250m",
+              memory: "512Mi",
+            },
+          },
+          volumeMounts: [
+            {
+              name: "workspace-volume",
+              mountPath: "/workspace",
+            },
+          ],
         },
       ],
     },
