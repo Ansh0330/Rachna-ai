@@ -26,10 +26,9 @@ app.get("/list-files", async (req, res) => {
       const relativePath = path.relative(baseDir, fullPath);
       if (
         entry.isDirectory() &&
-        entry.name.startsWith(".") &&
-        ["node_modules", "dist"].includes(entry.name)
+        ["node_modules", ".git", "dist"].includes(entry.name)
       ) {
-        continue; // Skip hidden directories and specific folders like node_modules and dist
+        continue;
       }
       if (entry.isDirectory()) {
         files.push(...(await listFiles(fullPath, baseDir))); // Recursively list files in subdirectories
@@ -103,14 +102,14 @@ app.patch("/update-files", async (req, res) => {
     updates.map(async (update) => {
       const filePath = path.join(WORKING_DIR, update.file);
       try {
-        await fs.promises.writeFile(filePath, update.content);
+        await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
+        await fs.promises.writeFile(filePath, update.content, "utf-8");
         return {
-          [filePath.replace(WORKING_DIR, "")]: "File updated successfully",
+          [filePath]: "File updated successfully",
         };
       } catch (error) {
         return {
-          [filePath.replace(WORKING_DIR, "")]:
-            `Error updating file: ${error.message}`,
+          [filePath]: `Error updating file: ${error.message}`,
         };
       }
     }),
