@@ -24,7 +24,7 @@ function getProxy(sandboxId) {
       changeOrigin: true,
       ws: true, // Enable WebSocket proxying
     });
-  }
+  } 
   return proxies[sandboxId];
 }
 

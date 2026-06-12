@@ -1,0 +1,49 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: mern-app
+
+# ── Build ──────────────────────────────────────────
+build:
+  local:
+    push: false # use local images, don't push to registry
+  artifacts:
+    - image: ai-orchestration
+      context: ai-orchestration # build context = ./core folder
+      docker:
+        dockerfile: dockerfile
+      sync:
+        infer: # paths are relative to ./core context
+          - "src/**"
+
+    - image: agent
+      context: sandbox/agent
+      docker:
+        dockerfile: dockerfile
+
+    - image: router
+      context: sandbox/router
+      docker:
+        dockerfile: dockerfile
+
+    - image: sandbox
+      context: sandbox/server
+      docker:
+        dockerfile: dockerfile
+
+    - image: template
+      context: sandbox/template
+      docker:
+        dockerfile: dockerfile
+
+# ── Manifests ──────────────────────────────────────
+manifests:
+  rawYaml:
+    - k8s/ai-service.yml
+    - k8s/ai-deployment.yml
+    - k8s/ingress.yml
+    - k8s/sandbox-service.yml
+    - k8s/sandbox-deployment.yml
+    - k8s/router-service.yml
+    - k8s/router-deployment.yml
+    - k8s/rbac.yml
