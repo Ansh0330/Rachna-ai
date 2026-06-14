@@ -21,4 +21,4 @@ EXPOSE 3000
 
 RUN mkdir /workspace
 
-CMD ["npm", "run", "dev"]
+CMD ["node","server.js"]

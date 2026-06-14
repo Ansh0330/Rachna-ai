@@ -1,6 +1,7 @@
 import express from "express";
 import morgan from "morgan";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import http from "http";
 
 const app = express();
 
@@ -24,7 +25,7 @@ function getProxy(sandboxId) {
       changeOrigin: true,
       ws: true, // Enable WebSocket proxying
     });
-  } 
+  }
   return proxies[sandboxId];
 }
 
@@ -51,4 +52,25 @@ app.use((req, res, next) => {
   }
 });
 
-export default app;
+// Create the HTTP server explicitly
+const server = http.createServer(app);
+
+server.on("upgrade", (req, socket, head) => {
+  const host = req.headers.host;
+  const sandboxId = host.split(".")[0]; // Extract sandbox ID from subdomain
+  const type = host.split(".")[1]; // Determine if it's agent or preview
+
+  console.log(`WS upgrade request for sandbox: ${sandboxId}, type: ${type}`);
+
+  if (type === "agent") {
+    const agentProxy = getAgentProxy(sandboxId);
+    agentProxy.upgrade(req, socket, head);
+  } else if (type === "preview") {
+    const proxy = getProxy(sandboxId);
+    proxy.upgrade(req, socket, head);
+  } else {
+    socket.destroy(); // Close the connection if the subdomain is not recognized
+  }
+});
+
+export default server; // Export the server instance for use in server.js
