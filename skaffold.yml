@@ -5,6 +5,8 @@ metadata:
 
 # ── Build ──────────────────────────────────────────
 build:
+  tagPolicy:
+    sha256: {}
   local:
     push: false # use local images, don't push to registry
   artifacts:

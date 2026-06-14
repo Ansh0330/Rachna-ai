@@ -6,7 +6,7 @@ export const listFiles = tool(
   async () => {
     console.log(">>> USING LIST FILES TOOL");
     const response = await axios.get(
-      "http://019eb36d-e2cf-739e-a81c-4da041ded247.agent.localhost/list-files",
+      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/list-files",
     );
     console.log(">>> RESPONSE :", response.data);
     return JSON.stringify(response.data.files);
@@ -23,7 +23,7 @@ export const readFiles = tool(
   async ({ files: [] }) => {
     console.log(">>> USING READ FILES TOOL");
     const response = await axios.get(
-      "http://019eb36d-e2cf-739e-a81c-4da041ded247.agent.localhost/read-files?files=" +
+      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/read-files?files=" +
         files.join(","),
     );
     console.log(">>> RESPONSE :", response.data);
@@ -47,7 +47,7 @@ export const updateFiles = tool(
   async ({ files }) => {
     console.log(">>> USING UPDATE FILES TOOL");
     const response = await axios.patch(
-      "http://019eb36d-e2cf-739e-a81c-4da041ded247.agent.localhost/update-files",
+      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/update-files",
       { updates: files },
     );
     console.log(">>> RESPONSE :", response.data);
