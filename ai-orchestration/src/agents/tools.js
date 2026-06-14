@@ -3,12 +3,22 @@ import { tool } from "langchain";
 import * as z from "zod";
 
 export const listFiles = tool(
-  async () => {
-    console.log(">>> USING LIST FILES TOOL");
+  async ({}, config) => {
+    const writer = config.context?.writer ?? (() => {});
+
+    writer("Listing files in project directory...\n");
+
     const response = await axios.get(
-      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/list-files",
+      `http://sandbox-service-${config.context.projectId}:3000/list-files`,
     );
-    console.log(">>> RESPONSE :", response.data);
+
+    writer(
+      "Files listed successfully." +
+        "Files: " +
+        response.data.files.join(",") +
+        "\n",
+    );
+
     return JSON.stringify(response.data.files);
   },
   {
@@ -20,14 +30,18 @@ export const listFiles = tool(
 );
 
 export const readFiles = tool(
-  async ({ files: [] }) => {
-    console.log(">>> USING READ FILES TOOL");
+  async ({ files = [] }, config) => {
+    const writer = config.context?.writer ?? (() => {});
+
+    writer("Reading files..." + files.join(",") + "\n");
+
     const response = await axios.get(
-      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/read-files?files=" +
+      `http://sandbox-service-${config.context.projectId}:3000/read-files?files=` +
         files.join(","),
     );
-    console.log(">>> RESPONSE :", response.data);
-    return JSON.stringify(response.data.files);
+
+    writer("Files read successfully.\n");
+    return JSON.stringify(response.data);
   },
   {
     name: "read_files",
@@ -44,14 +58,21 @@ export const readFiles = tool(
 );
 
 export const updateFiles = tool(
-  async ({ files }) => {
-    console.log(">>> USING UPDATE FILES TOOL");
+  async ({ files }, config) => {
+    const writer = config.context?.writer ?? (() => {});
+
+    writer("Updating files..." + files.map((f) => f.file).join(",") + "\n");
+
     const response = await axios.patch(
-      "http://sandbox-service-019ebd6c-1ea2-7318-b39c-bdff82c0bb20:3000/update-files",
-      { updates: files },
+      `http://sandbox-service-${config.context.projectId}:3000/update-files`,
+      {
+        updates: files,
+      },
     );
-    console.log(">>> RESPONSE :", response.data);
-    return JSON.stringify(response.data.files);
+
+    writer("Files updated successfully.\n");
+
+    return JSON.stringify(response.data.results);
   },
   {
     name: "update_files",
