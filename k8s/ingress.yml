@@ -3,9 +3,17 @@ kind: Ingress
 metadata:
   name: rachna-ingress
   annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "60000"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "60000"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60000"
+    # Time in seconds to wait for a response from the pod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "6000"
+
+    # Time in seconds to wait for data to be sent to the pod
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "6000"
+
+    # Time in seconds to establish a connection to the pod
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "6000"
+
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/session-cookie-name: "route"
   labels:
     app.kubernetes.io/name: rachna-ingress
 spec:

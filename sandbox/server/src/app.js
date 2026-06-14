@@ -23,8 +23,6 @@ app.post("/api/sandbox/start", async (req, res) => {
       message: "Sandbox started successfully",
       previewUrl: `http://${sandboxId}.preview.localhost`,
       sandboxId,
-      pod,
-      service,
     });
   } catch (error) {
     console.error("Error starting sandbox:", error);
