@@ -2,6 +2,7 @@ import express from "express";
 import morgan from "morgan";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import http from "http";
+import { createProxyServer } from "httpxy";
 
 const app = express();
 
@@ -18,12 +19,16 @@ app.get("/api/status/readyz", (req, res) => {
 const proxies = {};
 const agentProxies = {};
 
+const wsProxy = createProxyServer({ changeOrigin: true });
+wsProxy.on("error", (err, req, socket) => {
+  socket?.destroy();
+});
+
 function getProxy(sandboxId) {
   if (!proxies[sandboxId]) {
     proxies[sandboxId] = createProxyMiddleware({
       target: `http://sandbox-service-${sandboxId}`,
       changeOrigin: true,
-      ws: true, // Enable WebSocket proxying
     });
   }
   return proxies[sandboxId];
@@ -34,7 +39,6 @@ function getAgentProxy(sandboxId) {
     agentProxies[sandboxId] = createProxyMiddleware({
       target: `http://sandbox-service-${sandboxId}:3000`, // Proxy to the agent port
       changeOrigin: true,
-      ws: true, // Enable WebSocket proxying
     });
   }
   return agentProxies[sandboxId];
@@ -62,12 +66,21 @@ server.on("upgrade", (req, socket, head) => {
 
   console.log(`WS upgrade request for sandbox: ${sandboxId}, type: ${type}`);
 
+  socket.on("error", () => socket.destroy()); // guard against EPIPE during live pipe
+
   if (type === "agent") {
-    const agentProxy = getAgentProxy(sandboxId);
-    agentProxy.upgrade(req, socket, head);
+    wsProxy
+      .ws(
+        req,
+        socket,
+        { target: `http://sandbox-service-${sandboxId}:3000` },
+        head,
+      )
+      .catch(() => socket.destroy());
   } else if (type === "preview") {
-    const proxy = getProxy(sandboxId);
-    proxy.upgrade(req, socket, head);
+    wsProxy
+      .ws(req, socket, { target: `http://sandbox-service-${sandboxId}` }, head)
+      .catch(() => socket.destroy());
   } else {
     socket.destroy(); // Close the connection if the subdomain is not recognized
   }

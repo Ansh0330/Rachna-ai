@@ -10,7 +10,7 @@ agentRouter.post("/invoke", async (req, res) => {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
-  }); // Set headers for streaming response and server-sent events
+  });
 
   const writer = (text) => res.write(text);
 
@@ -35,7 +35,7 @@ agentRouter.post("/invoke", async (req, res) => {
             typeof m.content === "string"
               ? m.content
               : JSON.stringify(m.content);
-          res.write(content + "\n"); // Send the final message content as the last part of the stream
+          res.write(content + "\n");
           break;
         }
       }
