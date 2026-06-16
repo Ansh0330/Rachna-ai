@@ -30,6 +30,7 @@ spec:
                 name: sandbox-service
                 port:
                   number: 80
+
     - http:
         paths:
           - pathType: Prefix
@@ -39,6 +40,17 @@ spec:
                 name: ai-service
                 port:
                   number: 80
+
+    - http:
+        paths:
+          - pathType: Prefix
+            path: "/api/auth"
+            backend:
+              service:
+                name: auth-service
+                port:
+                  number: 80
+
     - host: "*.preview.localhost"
       http:
         paths:
@@ -49,6 +61,7 @@ spec:
                 name: router-service
                 port:
                   number: 80
+
     - host: "*.agent.localhost"
       http:
         paths:
