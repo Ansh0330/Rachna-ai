@@ -3,6 +3,7 @@ import morgan from "morgan";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import http from "http";
 import { createProxyServer } from "httpxy";
+import { refreshTTL } from "./config/redis.js"; // Import the Redis TTL refresh function
 
 const app = express();
 
@@ -44,10 +45,12 @@ function getAgentProxy(sandboxId) {
   return agentProxies[sandboxId];
 }
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const host = req.headers.host;
   const sandboxId = host.split(".")[0]; // Extract sandbox ID from subdomain
   const target = `http://sandbox-service-${sandboxId}`; // Construct target URL
+
+  await refreshTTL(sandboxId); // Refresh the TTL in Redis on each request
 
   if (host.split(".")[1] === "agent") {
     return getAgentProxy(sandboxId)(req, res, next);

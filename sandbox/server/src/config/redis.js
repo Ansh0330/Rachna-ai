@@ -1,5 +1,6 @@
 import Redis from "ioredis";
-
+import { deletePod } from "../kubernetes/pod.js";
+import { deleteService } from "../kubernetes/service.js";
 const redis = new Redis(process.env.REDIS_URL);
 const subscriber = new Redis(process.env.REDIS_URL);
 
@@ -10,7 +11,7 @@ export async function createSandboxKey(sandboxId) {
       status: "active",
     }),
     "EX",
-    120,
+    60 * 20,
   ); // Key expires in 20 minutes
 }
 
@@ -23,11 +24,11 @@ subscriber.on("message", async (channel, key) => {
   /**
    *  sandbox:019e4104-020b-764e-b366-74ee0429d36a
    */
-//   const sandboxId = key.split(":")[1];
+  const sandboxId = key.split(":")[1];
 
-//   // Delete the associated Kubernetes resources
-//   await deletePod(sandboxId);
-//   await deleteService(sandboxId);
-// });
+  // Delete the associated Kubernetes resources
+  await deletePod(sandboxId);
+  await deleteService(sandboxId);
+});
 
-export default { subscriber }
+export default { subscriber };
