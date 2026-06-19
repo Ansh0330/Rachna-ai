@@ -2,6 +2,7 @@ import { Router } from "express";
 import User from "../models/user.model.js";
 import passport from "passport";
 import jwt from "jsonwebtoken";
+import { sendAuthNotification } from "../config/mq.js";
 
 const router = Router();
 
@@ -34,12 +35,12 @@ router.get(
         await user.save();
       }
 
-      // await sendAuthNotification({
-      //   userId: user._id,
-      //   action: "google_login",
-      //   timestamp: new Date(),
-      //   email: emails[0].value,
-      // });
+      await sendAuthNotification({
+        userId: user._id,
+        action: "google_login",
+        timestamp: new Date(),
+        email: emails[0].value,
+      });
 
       // Generate JWT token
       const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
