@@ -6,12 +6,20 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
+import cors from "cors";
 
 const app = express();
 
 app.use(morgan("dev"));
 app.use(cookieParser());
 app.use(passport.initialize());
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 
 passport.use(
   new GoogleStrategy(
@@ -28,6 +36,7 @@ passport.use(
   ),
 );
 
+app.set("trust proxy", 1);
 app.get("/_status/healthz", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
