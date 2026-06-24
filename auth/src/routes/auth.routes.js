@@ -50,12 +50,12 @@ router.get(
       // Set token in cookie
       res.cookie("token", token, {
         httpOnly: true, // JS can't read it — XSS protection
-        maxAge: 7 * 24 * 60 * 60 * 1000,// 7 days
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
-      res.redirect("http://localhost:5173"); // Redirect to your frontend after successful login
+      res.redirect("https://www.rachna.app"); // Redirect to your frontend after successful login
     } catch (err) {
       console.error("Error during Google authentication:", err);
-      res.redirect("http://localhost:5173"); // Redirect to your frontend on error
+      res.redirect("/"); // Redirect to your frontend on error
     }
   },
 );
