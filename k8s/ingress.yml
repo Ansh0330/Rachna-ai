@@ -55,7 +55,7 @@ spec:
                 port:
                   number: 80
 
-    - host: "*.preview.localhost"
+    - host: "*.preview.rachna.app"
       http:
         paths:
           - pathType: Prefix
@@ -66,7 +66,7 @@ spec:
                 port:
                   number: 80
 
-    - host: "*.agent.localhost"
+    - host: "*.agent.rachna.app"
       http:
         paths:
           - pathType: Prefix
