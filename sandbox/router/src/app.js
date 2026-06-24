@@ -3,32 +3,27 @@ import morgan from "morgan";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import http from "http";
 import { createProxyServer } from "httpxy";
-import { refreshTTL } from "./config/redis.js"; // Import the Redis TTL refresh function
+import { refreshTTL } from "./config/redis.js";
 
 const app = express();
-
-app.use(morgan("combined")); // Log incoming requests
+app.use(morgan("combined"));
 
 app.get("/api/status/healthz", (req, res) => {
-  res.status(200).json({ status: "ok" }); // Health check endpoint
+  res.status(200).json({ status: "ok" });
 });
 
 app.get("/api/status/readyz", (req, res) => {
-  res.status(200).json({ status: "ready" }); // Readiness check endpoint
+  res.status(200).json({ status: "ready" });
 });
 
 const proxies = {};
 const agentProxies = {};
 
-const wsProxy = createProxyServer({ changeOrigin: true });
-wsProxy.on("error", (err, req, socket) => {
-  socket?.destroy();
-});
-
 function getProxy(sandboxId) {
+  const target = `http://sandbox-service-${sandboxId}`;
   if (!proxies[sandboxId]) {
     proxies[sandboxId] = createProxyMiddleware({
-      target: `http://sandbox-service-${sandboxId}`,
+      target,
       changeOrigin: true,
     });
   }
@@ -36,21 +31,28 @@ function getProxy(sandboxId) {
 }
 
 function getAgentProxy(sandboxId) {
+  const target = `http://sandbox-service-${sandboxId}:3000`;
   if (!agentProxies[sandboxId]) {
     agentProxies[sandboxId] = createProxyMiddleware({
-      target: `http://sandbox-service-${sandboxId}:3000`, // Proxy to the agent port
+      target,
       changeOrigin: true,
     });
   }
   return agentProxies[sandboxId];
 }
 
+// Single httpxy proxy server for all WebSocket upgrades
+const wsProxy = createProxyServer({ changeOrigin: true });
+wsProxy.on("error", (err, req, socket) => {
+  console.error("WS proxy error:", err.message);
+  socket?.destroy();
+});
+
 app.use(async (req, res, next) => {
   const host = req.headers.host;
-  const sandboxId = host.split(".")[0]; // Extract sandbox ID from subdomain
-  const target = `http://sandbox-service-${sandboxId}`; // Construct target URL
+  const sandboxId = host.split(".")[0];
 
-  await refreshTTL(sandboxId); // Refresh the TTL in Redis on each request
+  await refreshTTL(sandboxId);
 
   if (host.split(".")[1] === "agent") {
     return getAgentProxy(sandboxId)(req, res, next);
@@ -64,12 +66,21 @@ const server = http.createServer(app);
 
 server.on("upgrade", (req, socket, head) => {
   const host = req.headers.host;
-  const sandboxId = host.split(".")[0]; // Extract sandbox ID from subdomain
-  const type = host.split(".")[1]; // Determine if it's agent or preview
+  if (!host) {
+    socket.destroy();
+    return;
+  }
 
-  console.log(`WS upgrade request for sandbox: ${sandboxId}, type: ${type}`);
+  // Prevent EPIPE and connection-reset errors from crashing the process
+  // during the active piped session (after ws() Promise has resolved)
+  socket.on("error", () => socket.destroy());
 
-  socket.on("error", () => socket.destroy()); // guard against EPIPE during live pipe
+  const sandboxId = host.split(".")[0];
+  const type = host.split(".")[1];
+
+  console.log(
+    `WS upgrade request: ${host}, sandboxId: ${sandboxId}, type: ${type}`,
+  );
 
   if (type === "agent") {
     wsProxy
@@ -85,8 +96,8 @@ server.on("upgrade", (req, socket, head) => {
       .ws(req, socket, { target: `http://sandbox-service-${sandboxId}` }, head)
       .catch(() => socket.destroy());
   } else {
-    socket.destroy(); // Close the connection if the subdomain is not recognized
+    socket.destroy();
   }
 });
 
-export default server; // Export the server instance for use in server.js
+export default server; // export server, not app
