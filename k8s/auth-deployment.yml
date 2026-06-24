@@ -15,7 +15,7 @@ spec:
         app: auth
     spec:
       containers:
-        - image: auth
+        - image: 319426460128.dkr.ecr.ap-south-1.amazonaws.com/auth
           imagePullPolicy: IfNotPresent
           name: auth-container
           resources:
