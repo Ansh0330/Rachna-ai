@@ -70,7 +70,7 @@ export default function Terminal({ sandboxId }) {
   const connectSocket = useCallback((term) => {
     if (!sandboxId || !term) return
 
-    const agentHost = `http://${sandboxId}.agent.rachna.app`
+    const agentHost = `https://${sandboxId}.agent.rachna.app`
 
     try {
       const socket = io(agentHost, {
